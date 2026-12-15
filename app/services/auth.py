@@ -25,4 +25,5 @@ def register_user(user_data: UserCreate, db: Session):
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
-    
+
+    return new_user
