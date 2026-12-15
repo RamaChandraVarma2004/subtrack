@@ -1,8 +1,9 @@
 import os
 from datetime import datetime, timedelta, timezone
-
-from jose import jwt
+from jose import jwt,JWTError
 from dotenv import load_dotenv
+from fastapi.security import HTTPBearer
+
 
 load_dotenv()
 
@@ -11,6 +12,8 @@ if not SECRET_KEY:
     raise ValueError("SECRET_KEY not found in environment variables")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+bearer_scheme = HTTPBearer()
 
 
 def create_access_token(data: dict):
@@ -25,3 +28,22 @@ def create_access_token(data: dict):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     
     return encoded_jwt
+
+
+def verify_access_token(token: str):
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("sub")
+
+        if user_id is None:
+            return None
+
+        return user_id
+
+    except JWTError:
+        return None
