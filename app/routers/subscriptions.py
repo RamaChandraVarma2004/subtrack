@@ -5,25 +5,28 @@ import uuid
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import User,Subscription
-from app.schemas.subscription import SubscriptionCreate, SubscriptionResponse ,SubscriptionUpdate,SubscriptionStatusUpdate
-from app.services.subscriptions import create_subscription
-from app.services.subscriptions import get_user_subscriptions,delete_subscription
+from app.schemas.subscription import SubscriptionCreate, SubscriptionResponse ,SubscriptionUpdate,SubscriptionStatusUpdate,SpendingSummaryResponse
+from app.services.subscriptions import create_subscription,get_upcoming_renewals
+from app.services.subscriptions import get_user_subscriptions,delete_subscription,get_spending_summary
 from app.services.subscriptions import get_subscription_by_id,update_subscription,update_subscription_status
 
 router = APIRouter(prefix="/subscriptions", tags=["Subscriptions"])
 
 
-@router.post(
-    "/",
-    response_model=SubscriptionResponse,
-    status_code=status.HTTP_201_CREATED
-)
+@router.post("/",response_model=SubscriptionResponse,status_code=status.HTTP_201_CREATED)
 def add_subscription(
     subscription_data: SubscriptionCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     return create_subscription(subscription_data, db, current_user)
+
+@router.get("/reminders", response_model=list[SubscriptionResponse])
+def upcoming_renewals(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return get_upcoming_renewals(db, current_user)
 
 @router.get("/", response_model=list[SubscriptionResponse])
 def get_subscriptions(
@@ -43,7 +46,12 @@ def get_subscriptions(
 
     return get_user_subscriptions(db, current_user, status_filter, billing_cycle, skip, limit)
 
-
+@router.get("/summary",response_model=SpendingSummaryResponse)
+def spending_summary(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return get_spending_summary(db, current_user)
 
 @router.get("/{subscription_id}", response_model=SubscriptionResponse)
 def get_subscription(
@@ -119,3 +127,4 @@ def subscription_deletion(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Subscription not found"
         )
+

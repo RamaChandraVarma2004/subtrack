@@ -1,5 +1,7 @@
 import uuid
+from decimal import Decimal
 from sqlalchemy.orm import Session
+from datetime import date, timedelta
 
 from app.models import Subscription, User
 from app.schemas.subscription import SubscriptionCreate,SubscriptionUpdate
@@ -122,3 +124,39 @@ def delete_subscription(
     db.commit()
 
     return True
+
+def get_spending_summary(db: Session, current_user: User):
+    subscriptions = db.query(Subscription).filter(
+        Subscription.user_id == current_user.id,
+        Subscription.status == "active"
+    ).all()
+
+    monthly_spending = Decimal("0.00")
+
+    cycle_months = {
+        "monthly": 1,
+        "quarterly": 3,
+        "half_yearly": 6,
+        "yearly": 12
+    }
+
+    for subscription in subscriptions:
+        monthly_spending += (
+            subscription.amount / cycle_months[subscription.billing_cycle]
+        )
+
+    return {
+        "monthly_spending": monthly_spending.quantize(Decimal("0.01")),
+        "yearly_spending": (monthly_spending * 12).quantize(Decimal("0.01"))
+    }
+
+def get_upcoming_renewals(db: Session, current_user: User):
+    today = date.today()
+    reminder_date = today + timedelta(days=7)
+
+    return db.query(Subscription).filter(
+        Subscription.user_id == current_user.id,
+        Subscription.status == "active",
+        Subscription.next_billing_date >= today,
+        Subscription.next_billing_date <= reminder_date
+    ).order_by(Subscription.next_billing_date).all()

@@ -43,3 +43,7 @@ class SubscriptionUpdate(BaseModel):
 
 class SubscriptionStatusUpdate(BaseModel):
     status: Literal["active", "cancelled"]
+
+class SpendingSummaryResponse(BaseModel):
+    monthly_spending: Decimal
+    yearly_spending: Decimal
