@@ -23,10 +23,27 @@ def create_subscription(
     return new_subscription
 
 
-def get_user_subscriptions(db: Session, current_user: User):
-    return db.query(Subscription).filter(
+def get_user_subscriptions(
+        db: Session,
+        current_user: User,
+        status_filter: str | None = None,
+        billing_cycle: str | None = None,
+        skip: int = 0,
+        limit: int = 20
+        ):
+    query = db.query(Subscription).filter(
         Subscription.user_id == current_user.id
-    ).all()
+    )
+
+    if status_filter:
+        query = query.filter(Subscription.status == status_filter)
+
+    if billing_cycle:
+        query = query.filter(Subscription.billing_cycle == billing_cycle)
+
+    subscriptions = query.offset(skip).limit(limit).all()
+
+    return subscriptions
 
 
 def get_subscription_by_id(

@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, status, HTTPException, Query
 from sqlalchemy.orm import Session
 
 import uuid
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import User
+from app.models import User,Subscription
 from app.schemas.subscription import SubscriptionCreate, SubscriptionResponse ,SubscriptionUpdate,SubscriptionStatusUpdate
 from app.services.subscriptions import create_subscription
 from app.services.subscriptions import get_user_subscriptions,delete_subscription
@@ -28,9 +28,20 @@ def add_subscription(
 @router.get("/", response_model=list[SubscriptionResponse])
 def get_subscriptions(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    return get_user_subscriptions(db, current_user)
+    current_user: User = Depends(get_current_user),
+    status_filter: str | None = Query(
+        default=None,
+        pattern="^(active|cancelled)$"
+    ),
+    billing_cycle: str | None = Query(
+        default=None,
+        pattern="^(monthly|quarterly|half_yearly|yearly)$"
+    ),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100)
+    ):
+
+    return get_user_subscriptions(db, current_user, status_filter, billing_cycle, skip, limit)
 
 
 
