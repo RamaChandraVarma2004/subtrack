@@ -1,4 +1,4 @@
-import os
+import os,uuid
 from datetime import datetime, timedelta, timezone
 from jose import jwt,JWTError
 from dotenv import load_dotenv
@@ -43,7 +43,7 @@ def verify_access_token(token: str):
         if user_id is None:
             return None
 
-        return user_id
+        return uuid.UUID(user_id)
 
     except JWTError:
         return None

@@ -27,10 +27,10 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
 def login(login_data: UserLogin,db:Session = Depends(get_db)):
     result =  user_login(login_data,db)
 
-    if not user_login:
+    if result is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invaid email or password"
+            detail="Invalid email or password"
         )
 
     token,user = result
